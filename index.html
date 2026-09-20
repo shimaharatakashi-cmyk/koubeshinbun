@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>【完全版】予想メモ帳：神戸新聞杯(GII)</title>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { font-family: "Helvetica Neue", Arial, sans-serif; line-height: 1.5; color: #333; background-color: #e2e8f0; margin: 0; padding: 10px 6px 80px 6px; }
+        @media (min-width: 600px) { body { padding: 10px 12px 80px 12px; } }
+        
+        .page-title { max-width: 980px; margin: 0 auto 5px; font-size: 1.3rem; color: #1a365d; font-weight: bold; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #6b46c1; padding-bottom: 8px; }
+        @media (min-width: 600px) { .page-title { font-size: 1.4rem; } }
+        .page-subtitle { max-width: 980px; margin: 0 auto 12px; font-size: 0.85rem; font-weight: bold; color: #4a5568; }
+        
+        .condition-badge { display: flex; align-items: center; background: #ffffff; border: 1px solid #cbd5e0; border-radius: 20px; padding: 5px 14px; font-size: 0.85rem; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+        .badge-label { color: #2b6cb0; font-weight: bold; margin-right: 6px; }
+        .badge-select { border: none; background: transparent; font-size: 0.85rem; font-weight: bold; color: #2d3748; outline: none; cursor: pointer; appearance: none; -webkit-appearance: none; padding-right: 16px; border-bottom: 1px dashed #cbd5e0; background-image: url('data:image/svg+xml;utf8,<svg fill="%234a5568" height="16" viewBox="0 0 24 24" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>'); background-repeat: no-repeat; background-position: right center; }
+        .badge-select:focus { border-bottom-color: #6b46c1; }
+        .badge-editable { font-weight: bold; color: #2d3748; border-bottom: 1px dashed #cbd5e0; min-width: 70px; outline: none; padding-bottom: 1px; }
+        .badge-editable:focus { background: #fffbdd; border-color: #6b46c1; }
+
+        .course-badge { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .course-badge span { font-size: 0.75rem; font-weight: bold; color: #1a365d; margin-bottom: 4px; }
+
+        .system-msg { font-size: 0.8rem; color: #38a169; background: #c6f6d5; padding: 3px 8px; border-radius: 20px; opacity: 0; transition: opacity 0.3s; }
+        .system-msg.show { opacity: 1; }
+        .floating-save-btn { position: fixed; bottom: 20px; right: 20px; z-index: 1000; background: #6b46c1; color: white; border: none; padding: 10px 20px; border-radius: 30px; font-size: 0.95rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(107,70,193,0.4); }
+        .floating-save-btn:hover { background: #553c9a; }
+
+        .overview-container { max-width: 980px; margin: 0 auto 15px; background: #ffffff; padding: 15px; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,0.06); border-left: 6px solid #6b46c1; }
+        @media (min-width: 600px) { .overview-container { padding: 15px 20px; margin-bottom: 20px; } }
+        
+        .overview-text { width: 100%; } 
+        .overview-text h2 { margin-top: 0; font-size: 1.1rem; color: #2d3748; border-bottom: 1px dashed #cbd5e0; padding-bottom: 8px; margin-bottom: 12px; display: flex; align-items: center;}
+        
+        .track-bias-box { background: #fff5f5; border: 1.5px solid #2d3748; padding: 10px 12px; border-radius: 6px; margin-bottom: 10px; }
+        .track-bias-box h3 { margin: 0 0 6px 0; font-size: 0.9rem; color: #c53030; }
+        .overview-content { font-size: 0.85rem; color: #4a5568; min-height: 36px; margin-bottom: 12px; line-height: 1.6;}
+        .overview-content:focus { background: #fffbdd; }
+        
+        .data-room-box { background: #f0f4f8; border: 1px solid #cbd5e0; padding: 12px 14px; border-radius: 6px; margin-bottom: 6px; }
+        .data-room-box h3 { margin: 0 0 8px 0; font-size: 0.9rem; color: #1a365d; border-bottom: 1px solid #cbd5e0; padding-bottom: 6px; }
+        .data-room-box ul { margin: 0; padding-left: 18px; font-size: 0.82rem; color: #2d3748; line-height: 1.5; }
+        .data-room-box ul:focus { background: #fffbdd; }
+        .data-room-box li { margin-bottom: 4px; }
+
+        .tab-container { max-width: 980px; margin: 0 auto 15px; display: flex; gap: 10px; }
+        .tab-btn { flex: 1; background: #fff; border: 1px solid #cbd5e0; padding: 10px; border-radius: 8px 8px 0 0; font-size: 0.95rem; font-weight: bold; cursor: pointer; color: #4a5568; transition: all 0.2s; border-bottom: none; }
+        .tab-btn.active { background: #6b46c1; color: white; border-color: #6b46c1; }
+        
+        .tab-content { display: none; max-width: 980px; margin: 0 auto 15px; background: #ffffff; padding: 15px; border-radius: 0 8px 8px 8px; box-shadow: 0 3px 8px rgba(0,0,0,0.06); }
+        .tab-content.active { display: block; }
+
+        .pace-board-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #cbd5e0; padding-bottom: 8px; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+        .pace-board-header h3 { margin: 0; font-size: 1.1rem; color: #2d3748; }
+        .pace-row { display: flex; align-items: center; border-bottom: 1px solid #edf2f7; padding: 10px 0; min-height: 65px; }
+        .pace-row:last-child { border-bottom: none; }
+        .pace-label { width: 50px; font-weight: bold; color: #4a5568; font-size: 0.9rem; text-align: center; margin-right: 10px; flex-shrink: 0; }
+        .pace-horses { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; align-items: flex-start; min-height: 45px; padding: 5px; background: #f8fafc; border-radius: 6px; border: 1px dashed #e2e8f0; }
+        
+        .pace-horse { display: flex; flex-direction: column; align-items: center; width: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .pace-horse:active { transform: scale(0.95); }
+        .pace-horse-num { width: 30px; height: 30px; display: flex; justify-content: center; align-items: center; border-radius: 4px; font-weight: bold; font-size: 1rem; margin-bottom: 3px; box-shadow: 0 1px 2px rgba(0,0,0,0.15); pointer-events: none; }
+        .pace-horse-name { font-size: 0.65rem; color: #4a5568; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-weight: bold; pointer-events: none; }
+        .sortable-ghost { opacity: 0.4; }
+        
+        .win-rate-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #edf2f7; }
+        .total-rate { font-size: 1.1rem; font-weight: bold; }
+        .total-rate.error { color: #e53e3e; }
+        .total-rate.ok { color: #38a169; }
+        
+        .wr-row { display: flex; align-items: center; margin-bottom: 10px; gap: 10px; border-bottom: 1px solid #edf2f7; padding-bottom: 8px; }
+        .wr-row:last-child { border-bottom: none; }
+        .wr-info { width: 120px; flex-shrink: 0; display: flex; flex-direction: column; cursor: pointer; }
+        .wr-name { font-weight: bold; font-size: 0.85rem; color: #1a365d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
+        .wr-num-badge { display: inline-flex; justify-content: center; align-items: center; width: 18px; height: 18px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; }
+        .wr-odds { font-size: 0.75rem; color: #718096; margin-top: 2px; }
+        
+        .wr-bar-container { flex: 1; height: 20px; background: #edf2f7; border-radius: 4px; overflow: hidden; position: relative; display: flex; align-items: center; }
+        .wr-bar { height: 100%; background: linear-gradient(90deg, #6b46c1, #9f7aea); width: 0%; transition: width 0.3s ease; }
+        
+        .wr-controls { display: flex; align-items: center; gap: 2px; width: 95px; justify-content: flex-end; flex-shrink: 0; }
+        .wr-btn { background: #e2e8f0; border: none; width: 24px; height: 24px; border-radius: 4px; font-weight: bold; color: #4a5568; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+        .wr-btn:active { background: #cbd5e0; }
+        .wr-input-graph { width: 40px; text-align: center; font-weight: bold; border: 1px solid #cbd5e0; border-radius: 4px; padding: 2px; font-size: 0.85rem; -moz-appearance: textfield; }
+        .wr-input-graph::-webkit-outer-spin-button, .wr-input-graph::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .wr-unit { font-size: 0.75rem; color: #718096; margin-left: 2px; }
+
+        .accordion-box { max-width: 980px; margin: 0 auto 15px; background: #ffffff; border-radius: 8px; border: 1px solid #cbd5e0; box-shadow: 0 2px 5px rgba(0,0,0,0.04); overflow: hidden; }
+        .accordion-summary { padding: 12px 15px; font-weight: bold; color: #1a365d; cursor: pointer; display: flex; align-items: center; outline: none; background: #f8fafc; font-size: 0.95rem; transition: background 0.2s; }
+        .accordion-summary:hover { background: #edf2f7; }
+        .accordion-summary::marker { color: #6b46c1; }
+        .accordion-content { padding: 15px; border-top: 1px solid #e2e8f0; }
+
+        .factor-note { font-size: 0.8rem; color: #e53e3e; margin: 0 0 10px 0; font-weight: bold; line-height: 1.6; }
+        .factor-setting-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #f8fafc; padding: 10px; border-radius: 6px; border: 1px solid #e2e8f0; }
+        .factor-label { font-size: 0.85rem; font-weight: bold; color: #4a5568; }
+        .factor-select-group { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
+        .factor-select { padding: 4px 8px; border-radius: 4px; border: 1px solid #cbd5e0; font-size: 0.85rem; font-weight: bold; color: #2d3748; background: #fff; flex: 1; min-width: 80px; outline: none; cursor: pointer; }
+        .factor-select:focus { border-color: #6b46c1; }
+        .reset-btn { background: #e53e3e; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: bold; cursor: pointer; transition: background 0.2s; margin-left: auto; }
+        .reset-btn:hover { background: #c53030; }
+
+        .odds-textarea { width: 100%; height: 80px; padding: 10px; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 0.85rem; resize: vertical; outline: none; margin-bottom: 10px; font-family: monospace; background: #fafcff; }
+        .odds-apply-btn { background: #3182ce; color: white; border: none; padding: 8px 20px; border-radius: 6px; font-size: 0.9rem; font-weight: bold; cursor: pointer; display: block; margin-left: auto; }
+
+        .sort-container { max-width: 980px; margin: 0 auto 12px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; padding: 0 4px; }
+        .sort-container label { font-size: 0.85rem; font-weight: bold; color: #2d3748; white-space: nowrap; }
+        .sort-select-ui { padding: 5px 10px; border-radius: 6px; border: 2px solid #cbd5e0; font-size: 0.88rem; font-weight: bold; color: #1a365d; background: #fff; cursor: pointer; outline: none; }
+        .adjust-wr-btn { background: #38a169; color: white; border: none; padding: 5px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: bold; cursor: pointer; margin-right: auto; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+
+        .summary-section { max-width: 980px; margin: 0 auto 15px; background: #ffffff; padding: 10px; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,0.06); }
+        @media (min-width: 600px) { .summary-section { padding: 15px; margin-bottom: 20px; } }
+
+        .vs-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        @media (min-width: 600px) { .vs-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } }
+        @media (min-width: 920px) { .vs-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; } }
+
+        /* カード内のレイアウト */
+        .vs-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); display: flex; flex-direction: column; }
+        .vs-header-area { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; border-bottom: 1px dashed #e2e8f0; padding-bottom: 8px; }
+        
+        /* タップエリアのデザイン */
+        .vs-name-wrap { display: flex; flex-direction: column; cursor: pointer; flex: 1; padding: 2px 0; border-radius: 4px; transition: background 0.2s; }
+        .vs-name-wrap:hover { background: #f7fafc; }
+        .vs-name { font-weight: bold; font-size: 1.05rem; color: #2b6cb0; text-decoration: underline; text-decoration-color: #bee3f8; text-underline-offset: 3px; display: flex; align-items: baseline; }
+        .horse-num { color: #4a5568; margin-right: 4px; font-size: 0.9rem; text-decoration: none; }
+        .vs-odds-info { font-size: 0.75rem; color: #4a5568; margin-top: 2px; }
+        .chevron-icon { font-size: 0.8rem; color: #a0aec0; margin-left: 5px; text-decoration: none; }
+
+        .vs-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: 10px; }
+        .win-rate-badge { display: inline-flex; align-items: center; background: #fff; border: 1.5px solid #2d3748; border-radius: 4px; font-size: 0.72rem; font-weight: bold; color: #1a365d; padding: 2px 4px; white-space: nowrap; }
+        .wr-input { width: 38px; border: none; background: #f8fafc; color: #c53030; font-weight: bold; font-size: 0.85rem; text-align: right; margin: 0 4px; border-radius: 2px; outline: none; padding: 0 2px; -moz-appearance: textfield; }
+        .wr-input::-webkit-outer-spin-button, .wr-input::-webkit-inner-spin-button { opacity: 1; margin-left: 2px; }
+        .wr-input:focus { background: #fffbdd; box-shadow: 0 0 0 1px #6b46c1; }
+        
+        .mark-wrap { position: relative; display: inline-block; width: 26px; height: 26px; flex-shrink: 0; }
+        .mark-select { appearance: none; -webkit-appearance: none; width: 26px; height: 26px; border: 2px solid #000; border-radius: 2px; background: #fff; font-size: 1rem; font-weight: bold; color: #c53030; text-align: center; cursor: pointer; padding: 0; outline: none; }
+        .mark-placeholder { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; color: #a0aec0; font-size: 0.7rem; pointer-events: none; }
+
+        .profile-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; font-size: 0.72rem; color: #4a5568; }
+        .profile-tag { padding: 2px 6px; border-radius: 4px; border: 1px solid #cbd5e0; background: #edf2f7; white-space: nowrap; }
+        .profile-tag.jockey { background: #f0fff4; border-color: #c6f6d5; color: #22543d; font-weight: bold; }
+        .profile-tag.pos { background: #fffaf0; border-color: #fbd38d; color: #c05621; font-weight: bold; }
+
+        .radar-wrap { position: relative; width: 120px; height: 120px; margin: 0 auto 10px; }
+        .score-badge { color: #fff; padding: 2px 7px; border-radius: 10px; font-size: 0.75rem; font-weight: bold; white-space: nowrap; position: absolute; top: -16px; right: -16px; z-index: 5; }
+        .axis-label { position: absolute; font-size: 0.62rem; font-weight: bold; color: #4a5568; background: rgba(255,255,255,0.95); padding: 1px 4px; border-radius: 3px; border: 1px solid #cbd5e0; z-index: 10; cursor: pointer; user-select: none; white-space: nowrap; }
+        .label-0 { top: -14px; left: 50%; transform: translateX(-50%); }
+        .label-1 { top: 22px; right: -22px; }
+        .label-2 { bottom: -8px; right: -12px; }
+        .label-3 { bottom: -8px; left: -12px; }
+        .label-4 { top: 22px; left: -22px; }
+        .radar-svg { width: 100%; height: 100%; }
+
+        .sync-memo-race { width: 100%; font-size: 0.8rem; color: #4a5568; background: #fcfcfc; border: 1px dashed #cbd5e0; border-radius: 4px; padding: 6px; min-height: 3.5em; line-height: 1.4; outline: none; text-align: left; }
+        .sync-memo-race:focus { background: #fffbdd; border-color: #6b46c1; }
+
+        /* スライドモーダル */
+        .modal-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #e2e8f0; z-index: 2001; transform: translateX(100%); transition: transform 0.3s ease-in-out; display: flex; flex-direction: column; }
+        .modal-container.active { transform: translateX(0); }
+        .modal-header { background: #1a365d; color: white; padding: 12px 15px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 5px rgba(0,0,0,0.2); z-index: 10; }
+        .modal-back-btn { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 6px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.95rem; display: flex; align-items: center; gap: 4px; }
+        .modal-body { flex: 1; overflow-y: auto; padding: 15px 10px 80px 10px; }
+
+        .detail-card { max-width: 980px; margin: 0 auto 15px; background: #ffffff; padding: 15px; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,0.06); border-top: 4px solid #6b46c1; }
+        .hp-header-top { display: flex; flex-direction: column; margin-bottom: 12px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px; }
+        .hp-header-main { display: flex; align-items: center; width: 100%; margin-bottom: 6px; gap: 8px; }
+        .hp-name-det { font-size: 1.3rem; font-weight: bold; color: #1a365d; margin-right: auto; }
+        
+        .blood-badge-wrap { display: flex; align-items: stretch; margin-bottom: 15px; }
+        .blood-badge-title { background: #6b46c1; color: white; font-weight: bold; font-size: 0.75rem; padding: 4px 8px; border-radius: 4px 0 0 4px; display: flex; align-items: center; white-space: nowrap; }
+        .detail-blood-memo { flex: 1; font-size: 0.85rem; color: #4a5568; background: #fcfcfc; border: 1px solid #cbd5e0; border-left: none; border-radius: 0 4px 4px 0; padding: 4px 10px; min-height: 2em; line-height: 1.4; outline: none; }
+
+        .past-races-title { font-weight: bold; color: #2d3748; margin-bottom: 8px; font-size: 0.95rem; border-left: 4px solid #4a5568; padding-left: 8px; }
+        .past-races-list { display: flex; gap: 10px; flex-direction: column; }
+        @media (min-width: 768px) { .past-races-list { flex-direction: row; flex-wrap: wrap; } }
+
+        .past-race-item { background: #ffffff; border: 1px solid #cbd5e0; border-radius: 6px; padding: 8px 10px; font-size: 0.8rem; line-height: 1.4; box-shadow: 0 1px 2px rgba(0,0,0,0.04); width: 100%; }
+        @media (min-width: 768px) { .past-race-item { width: calc(33.333% - 7px); } }
+        
+        .pr-row1 { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dashed #e2e8f0; padding-bottom: 4px; margin-bottom: 5px; }
+        .pr-title { font-weight: bold; color: #1a202c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 4px; }
+        .pr-track { color: #718096; font-size: 0.75rem; white-space: nowrap; }
+        
+        .pr-row2 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; flex-wrap: wrap; gap: 2px; }
+        .pr-res-group { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;}
+        
+        .pr-rank { font-weight: bold; padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; }
+        .pr-rank.win { background: #fff5f5; color: #e53e3e; border: 1px solid #feb2b2; }
+        .pr-rank.in { background: #ebf8ff; color: #2b6cb0; border: 1px solid #bee3f8; }
+        .pr-rank.out { background: #f7fafc; color: #718096; border: 1px solid #cbd5e0; }
+        
+        .pr-jockey { font-size: 0.8rem; color: #2d3748; font-weight: bold; }
+        .pr-time { font-size: 0.8rem; font-weight: bold; color: #1a202c; }
+        .pr-pass { font-size: 0.75rem; color: #718096; letter-spacing: -0.5px; }
+        
+        .pr-row3 { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px 8px; font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2px; }
+        .pr-rival { color: #2d3748; font-weight: bold; }
+        .pr-diff { font-weight: bold; }
+        .pr-diff.win-diff { color: #c53030; }
+        .pr-diff.lose-diff { color: #2b6cb0; }
+        .pr-agari { font-size: 0.8rem; color: #c53030; font-weight: bold; }
+
+        .detail-bottom-wrap { display: flex; gap: 15px; margin-top: 15px; align-items: center; flex-direction: column; }
+        .detail-radar-box { width: 100%; max-width: 240px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 15px 10px; text-align: center; margin: 0 auto; flex-shrink: 0; }
+        
+        .analysis-box { flex-grow: 1; width: 100%; background: #f8fafc; border: 1px solid #b794f4; border-radius: 6px; padding: 12px; font-size: 0.85rem; line-height: 1.6; color: #2d3748; min-height: 140px; outline: none; }
+        .analysis-box:focus-within { background: #fff; border-color: #6b46c1; }
+        .analysis-box h3 { font-size: 0.95rem; color: #1a365d; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-top: 0; margin-bottom: 10px; }
+        
+        .analysis-desc { display: block; width: 100%; background: #2b6cb0; color: #fff; padding: 6px 10px; border-radius: 4px; margin-bottom: 10px; font-weight: bold; outline: none; text-align: left; }
+        .analysis-extra { width: 100%; padding: 6px 10px; border: 1px dashed #cbd5e0; border-radius: 4px; background: #fff; outline: none; color: #2d3748; min-height: 4em; }
+
+        @media (min-width: 768px) { .detail-bottom-wrap { flex-direction: row; align-items: stretch; } .detail-radar-box { margin: 0; } }
+    </style>
+</head>
+<body>
+
+<button class="floating-save-btn" onclick="triggerSave(true)">保存する</button>
+
+<div class="page-title">
+    <span>神戸新聞杯(GII)</span>
+    <span class="system-msg" id="save-msg">✓ 保存しました</span>
+</div>
+<div class="page-subtitle">阪神 芝2400m (右 外 C) / 3歳 オープン (国際) 牡・牝(指) 馬齢 / 11頭</div>
+
+<div style="max-width: 980px; margin: 0 auto 15px;">
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px;">
+        <div class="condition-badge">
+            <span class="badge-label">馬場:</span>
+            <select id="track-cond" class="badge-select">
+                <option value="良" selected>良</option>
+                <option value="稍重">稍重</option>
+                <option value="重">重</option>
+                <option value="不良">不良</option>
+            </select>
+        </div>
+        <div class="condition-badge">
+            <span class="badge-label">ペース:</span>
+            <select id="race-pace" class="badge-select">
+                <option value="Sペース" selected>Sペース</option>
+                <option value="Mペース">Mペース</option>
+                <option value="Hペース">Hペース</option>
+            </select>
+        </div>
+        <div class="course-badge">
+            <span>阪神芝2400m(外)</span>
+            <svg width="80" height="50" viewBox="0 0 150 90">
+                <!-- 外回りコース (実線) -->
+                <path d="M 50,75 L 100,75 C 140,75 140,15 100,15 L 50,15 C 20,15 20,75 50,75 Z" fill="none" stroke="#38a169" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- 内回りコース (点線) -->
+                <path d="M 100,75 C 120,75 120,15 100,15" fill="none" stroke="#38a169" stroke-width="3" stroke-dasharray="4,5" stroke-linecap="round" />
+                <!-- 進行方向の矢印 (左下) -->
+                <polygon points="45,75 60,67 60,83" fill="#38a169"/>
+            </svg>
+        </div>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <div class="condition-badge">
+            <span class="badge-label">馬場傾向:</span>
+            <span id="track-bias-short" contenteditable="true" class="badge-editable">内前有利</span>
+        </div>
+    </div>
+</div>
+
+<div class="overview-container">
+    <div class="overview-text">
+        <h2>レース概況・全体展望</h2>
+        <div class="track-bias-box" contenteditable="true" data-id="ac-track-bias">
+            <h3>トラックバイアス・馬場傾向</h3>
+            <strong>使用コース:</strong> Cコース（Aコースから6メートル外に内柵を設置）<br>
+            <strong>芝の状態:</strong> 今週からCコースを使用します。柵の移動により、傷んだ箇所はカバーされましたが、4コーナーの内柵沿いに若干の傷みがあります。
+        </div>
+        <div class="overview-content" contenteditable="true" data-id="ac-overview">
+            <span><strong>【舞台設定】</strong> 阪神芝2400m(外回り)。直線が473mと長く、ごまかしが利かないため「地力」が素直に反映されやすい王道コース。</span><br>
+            <span><strong>【展望】</strong> 春のクラシックホース・ロブチェン（皐月賞・ダービー2冠）が圧倒的1番人気で中心。AI展開予測ではスローペースが予想されており、道中折り合って直線での末脚（上がり3Fの鋭さ）を引き出せるかが鍵となる。</span>
+        </div>
+        
+        <div class="data-room-box">
+            <h3>データ室（過去の神戸新聞杯の傾向）</h3>
+            <ul contenteditable="true" data-id="data-room-list">
+                <li><strong>ダービー組が圧倒的有利：</strong> 日本ダービー直行組の勝率・連対率が非常に高い。特にダービーで上位だった馬の信頼度は抜群。</li>
+                <li><strong>1番人気の信頼度：</strong> 過去の傾向から見ても、1番人気の勝率が50%を超える「堅い重賞」の代表格。</li>
+                <li><strong>脚質傾向（上がり最速馬）：</strong> 阪神外回りの長い直線を使用するため、先行・差しに関わらず「上がり3F最速」の末脚を使える馬がそのまま勝ち負けになる。</li>
+                <li><strong>夏の上がり馬の扱い：</strong> 前走条件戦（2勝クラス等）を勝ち上がってきた夏の上がり馬は、2〜3着のヒモ穴候補として浮上することがある。</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- タブ切り替えUI -->
+<div class="tab-container">
+    <button class="tab-btn active" onclick="switchTab('tab-pace', this)">展開予測ボード</button>
+    <button class="tab-btn" onclick="switchTab('tab-winrate', this)">推定勝率グラフ</button>
+</div>
+
+<!-- 展開予測ボード (タブ1) -->
+<div id="tab-pace" class="tab-content active">
+    <div class="pace-board-header">
+        <h3 style="display: flex; align-items: center; gap: 8px;">馬群展開予測 <span style="font-size: 0.75rem; color: #718096; font-weight: normal;">※長押しでドラッグ・タップで詳細</span></h3>
+        <div class="condition-badge" style="margin: 0; box-shadow: none; border: 1px solid #cbd5e0;">
+            <span class="badge-label">ペース:</span>
+            <select id="pace-board-select" class="badge-select">
+                <option value="Sペース" selected>Sペース</option>
+                <option value="Mペース">Mペース</option>
+                <option value="Hペース">Hペース</option>
+            </select>
+        </div>
+    </div>
+    <div id="pace-board-content"></div>
+</div>
+
+<!-- 推定勝率グラフ (タブ2) -->
+<div id="tab-winrate" class="tab-content">
+    <div class="win-rate-header">
+        <h3 style="margin: 0; font-size: 1.1rem; color: #2d3748;">推定勝率 (%)</h3>
+        <div class="total-rate" id="total-rate-display">合計: 100.0%</div>
+    </div>
+    <div id="winrate-list">
+        <!-- JSで動的に生成 -->
+    </div>
+</div>
+
+<details class="accordion-box">
+    <summary class="accordion-summary">パラメーターファクター設定（開く）</summary>
+    <div class="accordion-content">
+        <p class="factor-note" style="margin-top:0;">※設定後、各馬のグラフの「項目名」をタップすると点数が切り替わります。</p>
+        <div class="factor-setting-row">
+            <div class="factor-label">ファクター設定：</div>
+            <div class="factor-select-group">
+                <select class="factor-select" data-idx="0"></select>
+                <select class="factor-select" data-idx="1"></select>
+                <select class="factor-select" data-idx="2"></select>
+                <select class="factor-select" data-idx="3"></select>
+                <select class="factor-select" data-idx="4"></select>
+            </div>
+            <button class="reset-btn" onclick="resetData()">初期化</button>
+        </div>
+    </div>
+</details>
+
+<details class="accordion-box">
+    <summary class="accordion-summary">オッズ・人気一括反映ツール（開く）</summary>
+    <div class="accordion-content">
+        <p style="font-size: 0.85rem; color: #4a5568; margin-top: 0; margin-bottom: 8px;">JRA公式サイトやnetkeibaのオッズ表テキストをペーストしてください。</p>
+        <textarea id="odds-text-area" class="odds-textarea" placeholder="ここにオッズ表をペースト..."></textarea>
+        <button class="odds-apply-btn" onclick="applyOdds()">オッズを反映する</button>
+    </div>
+</details>
+
+<div class="sort-container">
+    <button class="adjust-wr-btn" onclick="adjustWinRates()">勝率100%補正</button>
+    <label for="sort-select">並び替え:</label>
+    <select id="sort-select" class="sort-select-ui">
+        <option value="popular">人気順</option>
+        <option value="number">馬番順</option>
+        <option value="mark">印順</option>
+        <option value="score">点数順</option>
+    </select>
+</div>
+
+<div class="summary-section">
+    <div class="vs-grid" id="vs-grid"></div>
+</div>
+
+<div id="modal-container" class="modal-container">
+    <div class="modal-header">
+        <button class="modal-back-btn" onclick="closeModal()">一覧に戻る</button>
+        <span id="modal-title" class="modal-title">詳細情報</span>
+    </div>
+    <div id="horses-container" class="modal-body"></div>
+</div>
+
+<script>
+// 馬データ（枠順に基づくJRAカラーを設定）
+const HORSE_DATA = [
+    { key: 'h1', num: '1', numStr: '①', name: 'ロブチェン', bg: '#ffffff', text: '#333333', border: '1px solid #cbd5e0', color: '#718096', odds: 1.2, pop: 1, jockey: '松山弘', trainer: '栗東・杉山晴', sire: 'ワールドプレミア', dam: 'Giant\'s Causeway', pos: '先行', descBlood: 'ワールドプレミア産駒。スタミナ豊富で王道の距離適性を持つ。', descRace: '皐月賞・ダービーを連勝した2冠馬。能力は完全に抜けており、追い切り（CW85.1-末脚良し）も好気配。', descExtra: '秋初戦だが逆らう理由は見当たらない。不動のド本命。', races: [{ title: "05/31 東京優駿", track: "東京 芝2400 良", jockey: "松山弘 57.0", pass: "(9-10-9-8)", res: "1着", time: "2:22.7", agari: "33.2", rivalType: "2着", rival: "(パントルナイーフ)", diff: "0.0" }, { title: "04/19 皐月賞", track: "中山 芝2000 良", jockey: "松山弘 57.0", pass: "(1-1-1-1)", res: "1着", time: "1:56.5", agari: "34.2", rivalType: "2着", rival: "(リアライズシリウス)", diff: "-0.2" }, { title: "02/15 共同通信杯", track: "東京 芝1800 良", jockey: "松山弘 57.0", pass: "(-4-4-4)", res: "3着", time: "1:45.5", agari: "33.4", rivalType: "1着", rival: "リアライズシリウス", diff: "0.0" }] },
+    { key: 'h2', num: '2', numStr: '②', name: 'エイシンインアウト', bg: '#1a202c', text: '#ffffff', border: 'none', color: '#1a202c', odds: 21.7, pop: 5, jockey: '横山琉', trainer: '栗東・中尾', sire: 'サトノダイヤモンド', dam: 'Whipper', pos: '差し', descBlood: 'サトノダイヤモンド産駒で中距離の持続力勝負に強い。', descRace: '未勝利、1勝クラスと連勝中。好位から確実に脚を伸ばす堅実なレースぶり。', descExtra: '相手は一気に強化されるが、夏の上がり馬としてどこまで通用するか。', races: [{ title: "08/23 ルスツ特別", track: "札幌 芝2000 良", jockey: "横山琉 55.0", pass: "(11-11-9-2)", res: "1着", time: "1:59.8", agari: "33.9", rivalType: "2着", rival: "(ハルフロンティア)", diff: "-0.8" }, { title: "07/05 未勝利", track: "函館 芝2000 良", jockey: "横山琉 57.0", pass: "(3-5-6-4)", res: "1着", time: "2:01.4", agari: "35.0", rivalType: "2着", rival: "(ギオンバヤシ)", diff: "-0.2" }, { title: "06/21 未勝利", track: "函館 芝1800 良", jockey: "横山琉 57.0", pass: "(11-11-12-12)", res: "4着", time: "1:48.5", agari: "35.1", rivalType: "1着", rival: "ベアサナエチャン", diff: "0.2" }] },
+    { key: 'h3', num: '3', numStr: '③', name: 'ゴーラッキー', bg: '#e53e3e', text: '#ffffff', border: 'none', color: '#e53e3e', odds: 12.7, pop: 3, jockey: 'ルメー', trainer: '美浦・黒岩', sire: 'キタサンブラック', dam: 'Fast Company', pos: '先行', descBlood: 'キタサンブラック産駒。スケールが大きく成長力に期待できる。', descRace: 'NZTこそ崩れたが、前走2勝クラスをあっさり逃げ切り。ルメール手配で勝負気配。', descExtra: '先行力を活かしてマイペースで運べれば、上位争いに食い込む。', races: [{ title: "06/07 香港ＪＴ", track: "東京 芝2000 良", jockey: "ルメー 55.0", pass: "(-1-1-1)", res: "1着", time: "1:57.9", agari: "34.4", rivalType: "2着", rival: "(コンフォルツァ)", diff: "-0.4" }, { title: "04/11 ＮＺＴ", track: "中山 芝1600 良", jockey: "横山武 57.0", pass: "(-5-6-7)", res: "6着", time: "1:34.0", agari: "34.4", rivalType: "1着", rival: "レザベーション", diff: "0.7" }, { title: "02/22 1勝クラス", track: "東京 芝1600 良", jockey: "ルメー 57.0", pass: "(--5-5)", res: "1着", time: "1:33.2", agari: "34.3", rivalType: "2着", rival: "(マゲバスピード)", diff: "-0.6" }] },
+    { key: 'h4', num: '4', numStr: '④', name: 'アルトラムス', bg: '#2b6cb0', text: '#ffffff', border: 'none', color: '#2b6cb0', odds: 22.9, pop: 6, jockey: '岩田望', trainer: '栗東・野中', sire: 'イスラボニータ', dam: 'スクリーンヒーロー', pos: '差し', descBlood: 'イスラボニータ産駒。ロベルト系の血も入り、底力はある。', descRace: '毎日杯1着馬。春のクラシックでは結果が出なかったが、自己条件レベルなら。', descExtra: '本来のキレを取り戻せば馬券内のチャンスは十分。', races: [{ title: "05/31 東京優駿", track: "東京 芝2400 良", jockey: "横山武 57.0", pass: "(13-10-17-15)", res: "6着", time: "2:23.1", agari: "33.1", rivalType: "1着", rival: "ロブチェン", diff: "0.4" }, { title: "04/19 皐月賞", track: "中山 芝2000 良", jockey: "横山武 57.0", pass: "(10-9-9-15)", res: "18着", time: "1:58.8", agari: "35.8", rivalType: "1着", rival: "ロブチェン", diff: "2.3" }, { title: "03/28 毎日杯", track: "阪神 芝1800 良", jockey: "岩田望 57.0", pass: "(--5-5)", res: "1着", time: "1:45.1", agari: "33.1", rivalType: "2着", rival: "(ローベルクランツ)", diff: "-0.1" }] },
+    { key: 'h5', num: '5', numStr: '⑤', name: 'カムアップローゼス', bg: '#ecc94b', text: '#333333', border: 'none', color: '#d69e2e', odds: 62.9, pop: 10, jockey: '北村友', trainer: '栗東・浜田', sire: 'リオンディーズ', dam: 'マンハッタンカフェ', pos: '差し', descBlood: 'リオンディーズ×マンカフェでスタミナと持続力を兼ね備える。', descRace: '前走1勝クラスを快勝。京都新聞杯は6着と重賞の壁に当たったが。', descExtra: '時計面で一歩見劣る印象。展開の助けが必要か。', races: [{ title: "06/28 臥牛山特別", track: "函館 芝1800 良", jockey: "岩田望 55.0", pass: "(4-4-4-4)", res: "1着", time: "1:46.9", agari: "34.9", rivalType: "2着", rival: "(ドッグウッド)", diff: "-0.2" }, { title: "06/13 奥尻特別", track: "函館 芝2000 稍", jockey: "鮫島駿 55.0", pass: "(6-6-7-10)", res: "4着", time: "2:00.1", agari: "35.5", rivalType: "1着", rival: "ウェイクフィールド", diff: "0.3" }, { title: "05/09 京都新聞杯", track: "京都 芝2200 良", jockey: "鮫島駿 57.0", pass: "(6-7-6-7)", res: "6着", time: "2:10.4", agari: "35.8", rivalType: "1着", rival: "コンジェスタス", diff: "0.5" }] },
+    { key: 'h6', num: '6', numStr: '⑥', name: 'エムズビギン', bg: '#38a169', text: '#ffffff', border: 'none', color: '#38a169', odds: 34.3, pop: 8, jockey: '武豊', trainer: '栗東・友道', sire: 'キタサンブラック', dam: 'Galileo', pos: '差し', descBlood: 'キタサンブラック×ガリレオ。非常に重厚でスタミナ豊かな血統。', descRace: 'きさらぎ賞2着の実績馬だが、春はクラシックに乗れず。', descExtra: '武豊騎手への乗り替わりで新味が出れば。長い直線は歓迎。', races: [{ title: "05/31 東京優駿", track: "東京 芝2400 良", jockey: "ゴンサ 57.0", pass: "(6-6-4-4)", res: "14着", time: "2:23.7", agari: "34.7", rivalType: "1着", rival: "ロブチェン", diff: "1.0" }, { title: "05/09 京都新聞杯", track: "京都 芝2200 良", jockey: "川田将 57.0", pass: "(9-10-10-11)", res: "7着", time: "2:10.6", agari: "35.8", rivalType: "1着", rival: "コンジェスタス", diff: "0.7" }, { title: "02/10 きさらぎ賞", track: "京都 芝1800 良", jockey: "川田将 57.0", pass: "(--2-2)", res: "2着", time: "1:48.0", agari: "33.5", rivalType: "1着", rival: "ゾロアストロ", diff: "0.0" }] },
+    { key: 'h7', num: '7', numStr: '⑦', name: 'コンジェスタス', bg: '#38a169', text: '#ffffff', border: 'none', color: '#319795', odds: 15.9, pop: 4, jockey: '西村淳', trainer: '栗東・高野', sire: 'コントレイル', dam: 'Alamosa', pos: '差し', descBlood: 'コントレイル初年度世代。軽さとキレを併せ持つ。', descRace: '京都新聞杯勝ち馬。ダービーは9着に敗れたが、G2なら主役級。', descExtra: '末脚の鋭さはメンバー上位。ロブチェンにどこまで迫れるか。', races: [{ title: "05/31 東京優駿", track: "東京 芝2400 良", jockey: "西村淳 57.0", pass: "(6-9-9-8)", res: "9着", time: "2:23.1", agari: "33.6", rivalType: "1着", rival: "ロブチェン", diff: "0.4" }, { title: "05/09 京都新聞杯", track: "京都 芝2200 良", jockey: "西村淳 57.0", pass: "(6-7-9-7)", res: "1着", time: "2:09.9", agari: "35.3", rivalType: "2着", rival: "(ベレシート)", diff: "0.0" }, { title: "03/01 1勝クラス", track: "阪神 芝2000 良", jockey: "西村淳 57.0", pass: "(3-3-3-2)", res: "1着", time: "2:00.1", agari: "35.4", rivalType: "2着", rival: "(ドッグウッド)", diff: "-0.6" }] },
+    { key: 'h8', num: '8', numStr: '⑧', name: 'シートゥサミット', bg: '#ed8936', text: '#ffffff', border: 'none', color: '#ed8936', odds: 101.1, pop: 11, jockey: '酒井学', trainer: '栗東・吉岡', sire: 'モーリス', dam: 'ディスクリートキャット', pos: '差し', descBlood: 'モーリス産駒で距離適性にやや幅がある。', descRace: '未勝利勝ち後、1勝クラスで2着。自己条件での戦いが続く。', descExtra: 'G2では家賃が高い印象。ここは厳しい戦いになりそう。', races: [{ title: "06/20 1勝クラス", track: "阪神 芝2400 稍", jockey: "酒井学 54.0", pass: "(13-6-5)", res: "2着", time: "2:26.1", agari: "35.4", rivalType: "1着", rival: "サガルマータ", diff: "0.3" }, { title: "05/30 未勝利", track: "京都 芝2400 良", jockey: "酒井学 57.0", pass: "(13-13-1-1)", res: "1着", time: "2:25.3", agari: "35.0", rivalType: "2着", rival: "(ドンテスタマスター)", diff: "-0.4" }, { title: "05/03 未勝利", track: "京都 芝2400 良", jockey: "酒井学 57.0", pass: "(10-1-1)", res: "2着", time: "2:25.6", agari: "34.5", rivalType: "1着", rival: "マジョレルブルー", diff: "0.2" }] },
+    { key: 'h9', num: '9', numStr: '⑨', name: 'グリーンエナジー', bg: '#ed8936', text: '#ffffff', border: 'none', color: '#9f7aea', odds: 11.1, pop: 2, jockey: '戸崎圭', trainer: '美浦・上原佑', sire: 'スワーヴリチャード', dam: 'シングスピール', pos: '差し', descBlood: 'スワーヴリチャード産駒。母父シングスピールで底力とスタミナを補完。', descRace: '京成杯勝ち馬。皐月賞7着、ダービー16着と春は不完全燃焼。', descExtra: '立て直された秋初戦。能力を出し切れれば対抗筆頭。', races: [{ title: "05/31 東京優駿", track: "東京 芝2400 良", jockey: "戸崎圭 57.0", pass: "(10-12-11)", res: "16着", time: "2:24.2", agari: "34.4", rivalType: "1着", rival: "ロブチェン", diff: "1.5" }, { title: "04/19 皐月賞", track: "中山 芝2000 良", jockey: "戸崎圭 57.0", pass: "(13-14-13-10)", res: "7着", time: "1:57.0", agari: "33.6", rivalType: "1着", rival: "ロブチェン", diff: "0.5" }, { title: "01/18 京成杯", track: "中山 芝2000 良", jockey: "戸崎圭 57.0", pass: "(11-11-11-10)", res: "1着", time: "1:59.3", agari: "33.8", rivalType: "2着", rival: "(マテンロウゲイル)", diff: "0.0" }] },
+    { key: 'h10', num: '10', numStr: '⑩', name: 'カフジエメンタール', bg: '#ed64a6', text: '#ffffff', border: 'none', color: '#f687b3', odds: 43.8, pop: 9, jockey: '坂井瑠', trainer: '栗東・矢作', sire: 'ポエティックフレア', dam: 'キングカメハメハ', pos: '先行', descBlood: 'ポエティックフレア初年度。スピードと先行力に優れる。', descRace: '条件戦を連勝し、夏の上がり馬として参戦。', descExtra: 'スローの前残りを味方につければ、坂井騎手の手腕で残り目も。', races: [{ title: "08/30 熊野特別", track: "中京 芝2200 良", jockey: "坂井瑠 55.0", pass: "(2-2-2-2)", res: "1着", time: "2:12.0", agari: "33.8", rivalType: "2着", rival: "(ノチェセラーダ)", diff: "-0.1" }, { title: "06/06 城崎特別", track: "阪神 芝1800 良", jockey: "坂井瑠 55.0", pass: "(--2-2)", res: "1着", time: "1:45.5", agari: "33.9", rivalType: "2着", rival: "(ブラックシャリマー)", diff: "-0.2" }, { title: "05/09 京都新聞杯", track: "京都 芝2200 良", jockey: "吉村誠 57.0", pass: "(11-10-10-11)", res: "9着", time: "2:10.8", agari: "35.9", rivalType: "1着", rival: "コンジェスタス", diff: "0.9" }] },
+    { key: 'h11', num: '11', numStr: '⑪', name: 'ショウナンハヤナミ', bg: '#ed64a6', text: '#ffffff', border: 'none', color: '#ed64a6', odds: 29.1, pop: 7, jockey: '池添謙', trainer: '栗東・渡辺', sire: 'レイデオロ', dam: 'ディープインパクト', pos: '後方', descBlood: 'レイデオロ×ディープインパクトの王道配合。', descRace: '新馬、若駒Sと連勝したが、その後8ヶ月の長期休養。', descExtra: '底を見せていない魅力はあるが、久々でどこまで仕上がっているか。', races: [{ title: "01/24 若駒Ｓ", track: "京都 芝2000 良", jockey: "吉村誠 57.0", pass: "(10-10-6)", res: "1着", time: "2:01.2", agari: "34.5", rivalType: "2着", rival: "(アクロフェイズ)", diff: "-0.2" }, { title: "12/27 新馬", track: "阪神 芝2000 良", jockey: "吉村誠 56.0", pass: "(4-3-4-4)", res: "1着", time: "2:02.6", agari: "33.7", rivalType: "2着", rival: "(ローズラフィネ)", diff: "-0.3" }] }
+];
+
+let appState = { h1:[5,5,5,5,4], h2:[2,3,2,3,3], h3:[4,4,3,4,4], h4:[3,2,3,3,3], h5:[2,3,2,3,2], h6:[3,3,4,3,3], h7:[4,4,4,4,3], h8:[1,2,2,2,1], h9:[4,4,4,4,4], h10:[3,4,3,4,2], h11:[3,2,3,2,2] };
+let markState = { h1:"", h2:"", h3:"", h4:"", h5:"", h6:"", h7:"", h8:"", h9:"", h10:"", h11:"" };
+let currentSort = localStorage.getItem('keibaSort_Kobe_v2') || 'popular';
+let currentWinRates = JSON.parse(localStorage.getItem('keibaWinRates_Kobe_v2')) || {};
+const defaultRadarLabels = ["能力", "展開", "距離適性", "デキ", "枠順"];
+let currentRadarLabels = JSON.parse(localStorage.getItem('keibaRadarLabels_Kobe_v2')) || [...defaultRadarLabels];
+const factorOptionsList = ["能力", "展開", "距離適性", "デキ", "騎手", "馬場/舞台", "枠順", "血統", "調教", "実績", "ペース", "持ち時計", "適性", "近走"];
+const angles = [-90,-18,54,126,198]; const center = 100, maxRadius = 80;
+const markRank = { "◎":1, "○":2, "▲":3, "△":4, "☆":5, "×":6, "消":7, "":8 };
+
+// 展開予測ボードの状態管理
+let currentPaceState = JSON.parse(localStorage.getItem('keibaPaceState_Kobe_v2'));
+if(!currentPaceState) {
+    currentPaceState = { '逃げ':[], '先行':[], '差し':[], '追込':[], '後方':[] };
+    HORSE_DATA.forEach(h => {
+        if(currentPaceState[h.pos]) {
+            currentPaceState[h.pos].push(h.key);
+        } else {
+             if(h.pos === '後方') currentPaceState['追込'].push(h.key);
+        }
+    });
+} else {
+    HORSE_DATA.forEach(h => {
+        ['逃げ', '先行', '差し', '追込'].forEach(p => {
+            if(currentPaceState[p] && currentPaceState[p].includes(h.key)) h.pos = p;
+        });
+    });
+}
+
+function getSortedHorses() {
+    return [...HORSE_DATA].sort((a, b) => {
+        if (currentSort === 'popular') return a.odds - b.odds;
+        if (currentSort === 'number') return parseInt(a.key.replace('h', '')) - parseInt(b.key.replace('h', ''));
+        if (currentSort === 'score') {
+            const sA = appState[a.key].reduce((s, v) => s + v, 0), sB = appState[b.key].reduce((s, v) => s + v, 0);
+            if (sA !== sB) return sB - sA; return a.odds - b.odds; 
+        }
+        if (currentSort === 'mark') {
+            const rA = markRank[markState[a.key]] || 8, rB = markRank[markState[b.key]] || 8;
+            if (rA !== rB) return rA - rB; return a.odds - b.odds; 
+        }
+        return 0;
+    });
+}
+
+function calcWinRatesBase() {
+    let ratesObj = {};
+    const raws = HORSE_DATA.map(h => { const base = 80 / h.odds; const factor = appState[h.key].reduce((a,b)=>a+b,0) / 25; return { key: h.key, raw: base * factor }; });
+    const sum = raws.reduce((a, b) => a + b.raw, 0);
+    let totalRounded = 0;
+    let mapped = raws.map(r => { const exact = sum === 0 ? 0 : (r.raw / sum) * 100; const rounded = Math.floor(exact); totalRounded += rounded; return { key: r.key, rounded: rounded, remainder: exact - rounded }; });
+    mapped.sort((a, b) => b.remainder - a.remainder);
+    for(let i = 0; i < (100 - totalRounded); i++) mapped[i % mapped.length].rounded += 1;
+    mapped.forEach(r => ratesObj[r.key] = r.rounded); return ratesObj;
+}
+
+function getMarkOptions(selected) {
+    const marks = ["", "◎", "○", "▲", "△", "☆", "×", "消"];
+    return marks.map(m => `<option value="${m}" ${m===selected?'selected':''}>${m}</option>`).join('');
+}
+
+function renderFactorSelects() {
+    document.querySelectorAll('.factor-select').forEach((sel, i) => { sel.innerHTML = factorOptionsList.map(opt => `<option value="${opt}" ${opt === currentRadarLabels[i] ? 'selected' : ''}>${opt}</option>`).join(''); });
+}
+
+function savePaceBoardState() {
+    const positions = ['逃げ', '先行', '差し', '追込'];
+    positions.forEach(pos => {
+        const el = document.querySelector(`.pace-horses[data-pos="${pos}"]`);
+        if(el) {
+            const keys = Array.from(el.querySelectorAll('.pace-horse')).map(item => item.getAttribute('data-key'));
+            currentPaceState[pos] = keys;
+        }
+    });
+    localStorage.setItem('keibaPaceState_Kobe_v2', JSON.stringify(currentPaceState));
+    
+    // HORSE_DATAのposも更新し、カードのタグに反映させる
+    HORSE_DATA.forEach(h => {
+        positions.forEach(pos => {
+            if(currentPaceState[pos] && currentPaceState[pos].includes(h.key)) h.pos = pos;
+        });
+    });
+    
+    renderUI();
+    HORSE_DATA.forEach(h => updateRadar(h.key));
+    setupDynamicEvents();
+    HORSE_DATA.forEach(h => { document.querySelectorAll(`#ph-sum-${h.key}, #ph-det-${h.key}`).forEach(ph => ph.textContent = markState[h.key] ? '' : '印'); });
+    triggerSave();
+}
+
+function renderPaceBoard() {
+    const positions = ['逃げ', '先行', '差し', '追込'];
+    let html = '';
+    positions.forEach(pos => {
+        let horseKeys = currentPaceState[pos] || [];
+        let horses = horseKeys.map(k => HORSE_DATA.find(h => h.key === k)).filter(Boolean);
+        
+        html += `<div class="pace-row">
+            <div class="pace-label">${pos}</div>
+            <div class="pace-horses" data-pos="${pos}">
+                ${horses.map(h => `
+                    <div class="pace-horse" data-key="${h.key}" onclick="openModal('${h.key}')" title="タップで詳細">
+                        <div class="pace-horse-num" style="background:${h.bg}; color:${h.text}; border:${h.border};">${h.numStr}</div>
+                        <div class="pace-horse-name">${h.name.substring(0,4)}</div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>`;
+    });
+    document.getElementById('pace-board-content').innerHTML = html;
+    
+    if(window.Sortable) {
+        document.querySelectorAll('.pace-horses').forEach(el => {
+            new Sortable(el, {
+                group: 'shared',
+                animation: 150,
+                delay: 150,
+                delayOnTouchOnly: true,
+                ghostClass: 'sortable-ghost',
+                onEnd: function (evt) {
+                    savePaceBoardState();
+                }
+            });
+        });
+    }
+}
+
+function switchTab(tabId, btnElement) {
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btnElement.classList.add('active');
+}
+
+function renderWinRateGraph() {
+    const list = document.getElementById('winrate-list');
+    list.innerHTML = '';
+    
+    const sortedHorses = [...HORSE_DATA].sort((a, b) => parseInt(a.key.replace('h', '')) - parseInt(b.key.replace('h', '')));
+    
+    sortedHorses.forEach(h => {
+        let rate = currentWinRates[h.key] !== undefined ? currentWinRates[h.key] : 0;
+        
+        // 60%をゲージMAXとしてバーの長さを計算（100%は超えないようにキャップ）
+        let displayWidth = Math.min((rate / 60) * 100, 100);
+        
+        let html = `
+        <div class="wr-row">
+            <div class="wr-info" onclick="openModal('${h.key}')">
+                <div class="wr-name">
+                    <span class="wr-num-badge" style="background:${h.bg}; color:${h.text}; border:${h.border};">${h.numStr}</span> 
+                    ${h.name}
+                </div>
+                <div class="wr-odds">${h.odds}倍 / ${h.pop}人気</div>
+            </div>
+            <div class="wr-bar-container">
+                <div class="wr-bar" style="width: ${displayWidth}%;" id="wr-bar-graph-${h.key}"></div>
+            </div>
+            <div class="wr-controls">
+                <button class="wr-btn" onclick="adjustWinRateGraph('${h.key}', -1)">-</button>
+                <input type="number" class="wr-input-graph" id="wr-input-graph-${h.key}" data-hkey="${h.key}" value="${rate}" step="1">
+                <span class="wr-unit">%</span>
+                <button class="wr-btn" onclick="adjustWinRateGraph('${h.key}', 1)">+</button>
+            </div>
+        </div>`;
+        list.insertAdjacentHTML('beforeend', html);
+    });
+    
+    document.querySelectorAll('.wr-input-graph').forEach(input => {
+        input.addEventListener('change', function() {
+            let hk = this.dataset.hkey;
+            let val = parseInt(this.value);
+            if(isNaN(val) || val < 0) val = 0;
+            updateSingleWinRate(hk, val);
+        });
+    });
+    
+    updateTotalWinRateDisplay();
+}
+
+function adjustWinRateGraph(key, diff) {
+    let current = parseInt(currentWinRates[key]) || 0;
+    let newVal = Math.max(0, current + diff);
+    updateSingleWinRate(key, newVal);
+}
+
+function updateSingleWinRate(key, val) {
+    currentWinRates[key] = val;
+    const bar = document.getElementById(`wr-bar-graph-${key}`);
+    const input = document.getElementById(`wr-input-graph-${key}`);
+    
+    if (bar) {
+        let displayWidth = Math.min((val / 60) * 100, 100);
+        bar.style.width = displayWidth + '%';
+    }
+    if (input) input.value = val;
+    document.querySelectorAll(`.wr-input[data-wr="${key}"]`).forEach(el => el.value = val);
+    
+    updateTotalWinRateDisplay();
+    clearTimeout(window.saveTimeout);
+    window.saveTimeout = setTimeout(() => triggerSave(), 800);
+}
+
+function updateTotalWinRateDisplay() {
+    let sum = 0;
+    HORSE_DATA.forEach(h => { sum += parseInt(currentWinRates[h.key]) || 0; });
+    const display = document.getElementById('total-rate-display');
+    display.textContent = `合計: ${sum}%`;
+    if (sum === 100) { display.className = 'total-rate ok'; } else { display.className = 'total-rate error'; }
+}
+
+function renderUI() {
+    const grid = document.getElementById('vs-grid');
+    const container = document.getElementById('horses-container');
+    grid.innerHTML = ''; container.innerHTML = '';
+    
+    getSortedHorses().forEach(h => {
+        grid.innerHTML += `
+            <div class="vs-card">
+                <div class="vs-header-area">
+                    <div class="vs-name-wrap" onclick="openModal('${h.key}')" title="タップして詳細を表示">
+                        <span class="vs-name"><span class="horse-num">${h.numStr}</span>${h.name} <span class="chevron-icon">❯</span></span>
+                        <div class="vs-odds-info">${h.odds}倍 / ${h.pop}人気</div>
+                    </div>
+                    <div class="vs-controls">
+                        <div class="mark-wrap">
+                            <span class="mark-placeholder" id="ph-sum-${h.key}">${markState[h.key] ? '' : '印'}</span>
+                            <select class="mark-select sync-mark" data-horse="${h.key}">${getMarkOptions(markState[h.key])}</select>
+                        </div>
+                        <div class="win-rate-badge">推定<input type="number" class="wr-input" data-wr="${h.key}" value="${currentWinRates[h.key] !== undefined ? currentWinRates[h.key] : ''}" min="0" max="100">%</div>
+                    </div>
+                </div>
+                <div class="profile-tags">
+                    <span class="profile-tag jockey">騎手: ${h.jockey}</span>
+                    <span class="profile-tag trainer">厩舎: ${h.trainer}</span>
+                    <span class="profile-tag sire">父: ${h.sire}</span>
+                    <span class="profile-tag pos">脚質: ${h.pos}</span>
+                </div>
+                <div class="radar-wrap">
+                    <div class="score-badge" data-score="${h.key}" style="background:${h.color};">--/25</div>
+                    <div class="axis-label label-0" data-h="${h.key}" data-ax="0">${currentRadarLabels[0]}</div>
+                    <div class="axis-label label-1" data-h="${h.key}" data-ax="1">${currentRadarLabels[1]}</div>
+                    <div class="axis-label label-2" data-h="${h.key}" data-ax="2">${currentRadarLabels[2]}</div>
+                    <div class="axis-label label-3" data-h="${h.key}" data-ax="3">${currentRadarLabels[3]}</div>
+                    <div class="axis-label label-4" data-h="${h.key}" data-ax="4">${currentRadarLabels[4]}</div>
+                    <svg class="radar-svg" viewBox="0 0 200 200">
+                        <polygon points="100,20 176,75 147,165 53,165 24,75" fill="#f8fafc" stroke="#e2e8f0"/>
+                        <polygon points="100,36 161,80 138,152 62,152 39,80" fill="none" stroke="#e2e8f0"/>
+                        <polygon points="100,52 146,85 128,139 72,139 54,85" fill="none" stroke="#e2e8f0"/>
+                        <polygon points="100,68 130,90 119,126 81,126 70,90" fill="none" stroke="#e2e8f0"/>
+                        <polygon points="100,84 115,95 109,113 91,113 85,95" fill="none" stroke="#e2e8f0"/>
+                        <polygon data-poly="${h.key}" points="" fill="${h.color}66" stroke="${h.color}" stroke-width="2"/>
+                    </svg>
+                </div>
+                <div class="sync-memo-race" contenteditable="true" data-sync="race-${h.key}">${h.descRace}</div>
+            </div>`;
+
+        let racesHtml = h.races.map((r, i) => {
+            const isWin = r.res.includes('1着');
+            const rankClass = isWin ? 'win' : (r.res.includes('2着') || r.res.includes('3着') ? 'in' : 'out');
+            const diffClass = isWin ? 'win-diff' : 'lose-diff';
+            return `
+            <div class="past-race-item">
+                <div class="pr-row1">
+                    <span class="pr-title" contenteditable="true" data-id="${h.key}-r${i}-title">${r.title}</span>
+                    <span class="pr-track" contenteditable="true" data-id="${h.key}-r${i}-tr">${r.track}</span>
+                </div>
+                <div class="pr-row2">
+                    <div class="pr-res-group">
+                        <span class="pr-rank ${rankClass}" contenteditable="true" data-id="${h.key}-r${i}-res">${r.res}</span>
+                        <span class="pr-jockey" contenteditable="true" data-id="${h.key}-r${i}-jk">${r.jockey}</span>
+                        <span class="pr-time" contenteditable="true" data-id="${h.key}-r${i}-tm">${r.time}</span>
+                    </div>
+                    <span class="pr-pass" contenteditable="true" data-id="${h.key}-r${i}-ps">${r.pass}</span>
+                </div>
+                <div class="pr-row3">
+                    <span><span style="color:#718096;">${r.rivalType}:</span> <strong class="pr-rival" contenteditable="true" data-id="${h.key}-r${i}-rv">${r.rival}</strong> <span class="pr-diff ${diffClass}" contenteditable="true" data-id="${h.key}-r${i}-df">(${r.diff})</span></span>
+                    <span class="pr-agari" contenteditable="true" data-id="${h.key}-r${i}-ag">上${r.agari}</span>
+                </div>
+            </div>`;
+        }).join('');
+
+        container.innerHTML += `
+            <div class="detail-card" id="detail-${h.key}" style="display: none; border-top-color: ${h.color};">
+                <div class="hp-header-top">
+                    <div class="hp-header-main">
+                        <span class="hp-name-det"><span style="color:#4a5568;margin-right:4px;">${h.numStr}</span>${h.name} <span style="font-size:0.85rem; color:#718096; font-weight:normal; margin-left:6px;">(${h.odds}倍 / ${h.pop}人気)</span></span>
+                        <div class="win-rate-badge">推定<input type="number" class="wr-input" data-wr="${h.key}" value="${currentWinRates[h.key] !== undefined ? currentWinRates[h.key] : ''}" min="0" max="100">%</div>
+                        <div class="mark-wrap">
+                            <span class="mark-placeholder" id="ph-det-${h.key}">${markState[h.key] ? '' : '印'}</span>
+                            <select class="mark-select sync-mark" data-horse="${h.key}">${getMarkOptions(markState[h.key])}</select>
+                        </div>
+                    </div>
+                    <div class="profile-tags" style="font-size: 0.8rem; margin-bottom: 0;">
+                        <span class="profile-tag jockey">騎手: ${h.jockey}</span>
+                        <span class="profile-tag trainer">厩舎: ${h.trainer}</span>
+                        <span class="profile-tag sire">父: ${h.sire} (母父: ${h.dam})</span>
+                        <span class="profile-tag pos">脚質: ${h.pos}</span>
+                    </div>
+                </div>
+                <div class="blood-badge-wrap">
+                    <div class="blood-badge-title">血統解説</div>
+                    <div class="detail-blood-memo" contenteditable="true" data-id="blood-${h.key}">${h.descBlood}</div>
+                </div>
+                <div class="past-races-title">過去走詳細データ</div>
+                <div class="past-races-list">${racesHtml}</div>
+                <div class="detail-bottom-wrap">
+                    <div class="detail-radar-box">
+                        <div class="score-badge" data-score="${h.key}" style="background:${h.color}; font-size:1rem; padding:3px 14px; margin-bottom:8px; display:inline-block; position:static;">--/25</div>
+                        <div class="radar-wrap">
+                            <div class="axis-label label-0" data-h="${h.key}" data-ax="0">${currentRadarLabels[0]}</div>
+                            <div class="axis-label label-1" data-h="${h.key}" data-ax="1">${currentRadarLabels[1]}</div>
+                            <div class="axis-label label-2" data-h="${h.key}" data-ax="2">${currentRadarLabels[2]}</div>
+                            <div class="axis-label label-3" data-h="${h.key}" data-ax="3">${currentRadarLabels[3]}</div>
+                            <div class="axis-label label-4" data-h="${h.key}" data-ax="4">${currentRadarLabels[4]}</div>
+                            <svg class="radar-svg" viewBox="0 0 200 200">
+                                <polygon points="100,20 176,75 147,165 53,165 24,75" fill="#f8fafc" stroke="#e2e8f0"/>
+                                <polygon points="100,36 161,80 138,152 62,152 39,80" fill="none" stroke="#e2e8f0"/>
+                                <polygon points="100,52 146,85 128,139 72,139 54,85" fill="none" stroke="#e2e8f0"/>
+                                <polygon points="100,68 130,90 119,126 81,126 70,90" fill="none" stroke="#e2e8f0"/>
+                                <polygon points="100,84 115,95 109,113 91,113 85,95" fill="none" stroke="#e2e8f0"/>
+                                <polygon data-poly="${h.key}" points="" fill="${h.color}66" stroke="${h.color}" stroke-width="2"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="analysis-box">
+                        <h3>ファクター分析・結論</h3>
+                        <div class="analysis-desc sync-memo-race" contenteditable="true" data-sync="race-${h.key}">${h.descRace}</div>
+                        <div class="analysis-extra" contenteditable="true" data-id="extra-${h.key}">${h.descExtra}</div>
+                    </div>
+                </div>
+            </div>`;
+    });
+}
+
+function updateRadar(hk) {
+    const vals = appState[hk];
+    const pts = vals.map((v,i)=>{ const r = (v/5)*maxRadius; const rad = angles[i]*Math.PI/180; return `${center+r*Math.cos(rad)},${center+r*Math.sin(rad)}`; }).join(' ');
+    document.querySelectorAll(`[data-poly="${hk}"]`).forEach(el => el.setAttribute('points', pts));
+    const total = vals.reduce((a,b)=>a+b,0);
+    document.querySelectorAll(`[data-score="${hk}"]`).forEach(el => el.textContent = total + '/25');
+}
+
+function adjustWinRates() {
+    let sum = 0; HORSE_DATA.forEach(h => { sum += parseInt(currentWinRates[h.key]) || 0; });
+    if (sum === 100) return alert("すでに合計100%に調整されています！");
+    if (sum === 0) {
+        const baseRates = calcWinRatesBase();
+        HORSE_DATA.forEach(h => { currentWinRates[h.key] = baseRates[h.key]; });
+        alert("レーダー評価とオッズを元に、勝率を100%に自動計算しました！");
+    } else {
+        let totalRounded = 0;
+        let mapped = HORSE_DATA.map(h => { let val = parseInt(currentWinRates[h.key]) || 0; let exact = (val / sum) * 100; let rounded = Math.floor(exact); totalRounded += rounded; return { key: h.key, rounded: rounded, remainder: exact - rounded }; });
+        let diff = 100 - totalRounded; mapped.sort((a, b) => b.remainder - a.remainder);
+        for(let i=0; i<diff; i++) mapped[i % mapped.length].rounded += 1;
+        mapped.forEach(m => { currentWinRates[m.key] = m.rounded; });
+        alert(`合計 ${sum}% になっていた勝率を 100% に補正しました！`);
+    }
+    HORSE_DATA.forEach(h => {
+        document.querySelectorAll(`.wr-input[data-wr="${h.key}"]`).forEach(el => el.value = currentWinRates[h.key]);
+        const graphBar = document.getElementById(`wr-bar-graph-${h.key}`);
+        const graphInput = document.getElementById(`wr-input-graph-${h.key}`);
+        if(graphBar) {
+            let displayWidth = Math.min((currentWinRates[h.key] / 60) * 100, 100);
+            graphBar.style.width = displayWidth + '%';
+        }
+        if(graphInput) graphInput.value = currentWinRates[h.key];
+    });
+    updateTotalWinRateDisplay();
+    triggerSave();
+}
+
+function triggerSave(isManual=false) {
+    const data = {};
+    document.querySelectorAll('[contenteditable="true"][data-id]').forEach(el => { if(el.id !== 'track-bias-short') data[el.getAttribute('data-id')] = el.innerHTML; });
+    document.querySelectorAll('[contenteditable="true"][data-sync]').forEach(el => data[el.getAttribute('data-sync')] = el.innerHTML);
+    localStorage.setItem('keibaData_Kobe_v2', JSON.stringify(data));
+    localStorage.setItem('keibaRadar_Kobe_v2', JSON.stringify(appState));
+    localStorage.setItem('keibaMark_Kobe_v2', JSON.stringify(markState));
+    localStorage.setItem('keibaSort_Kobe_v2', currentSort);
+    localStorage.setItem('keibaRadarLabels_Kobe_v2', JSON.stringify(currentRadarLabels));
+    localStorage.setItem('keibaWinRates_Kobe_v2', JSON.stringify(currentWinRates));
+    localStorage.setItem('keibaCondTrack_Kobe_v2', document.getElementById('track-cond').value);
+    localStorage.setItem('keibaCondPace_Kobe_v2', document.getElementById('race-pace').value);
+    localStorage.setItem('keibaCondBias_Kobe_v2', document.getElementById('track-bias-short').innerText);
+    localStorage.setItem('keibaPaceState_Kobe_v2', JSON.stringify(currentPaceState));
+    let currentOdds = {}; HORSE_DATA.forEach(h => { currentOdds[h.key] = { odds: h.odds, pop: h.pop }; });
+    localStorage.setItem('keibaOdds_Kobe_v2', JSON.stringify(currentOdds));
+    if(isManual) { const msg = document.getElementById('save-msg'); msg.classList.add('show'); setTimeout(()=>msg.classList.remove('show'), 1500); }
+}
+
+function loadStateOnly() {
+    const radarData = JSON.parse(localStorage.getItem('keibaRadar_Kobe_v2')); if(radarData) appState = radarData;
+    const marksData = JSON.parse(localStorage.getItem('keibaMark_Kobe_v2')); if(marksData) markState = marksData;
+    const sortData = localStorage.getItem('keibaSort_Kobe_v2'); if(sortData) currentSort = sortData;
+    const customOdds = JSON.parse(localStorage.getItem('keibaOdds_Kobe_v2'));
+    if(customOdds) HORSE_DATA.forEach(h => { if(customOdds[h.key]){ h.odds = customOdds[h.key].odds; h.pop = customOdds[h.key].pop; } });
+    const savedWinRates = JSON.parse(localStorage.getItem('keibaWinRates_Kobe_v2'));
+    if (savedWinRates && Object.keys(savedWinRates).length > 0) currentWinRates = savedWinRates; else currentWinRates = calcWinRatesBase();
+}
+
+function loadTextDataToDOM() {
+    const textData = JSON.parse(localStorage.getItem('keibaData_Kobe_v2'));
+    if(textData) {
+        document.querySelectorAll('[contenteditable="true"][data-id]').forEach(el => { if(el.id === 'track-bias-short') return; const id = el.getAttribute('data-id'); if (textData[id] !== undefined) el.innerHTML = textData[id]; });
+        document.querySelectorAll('[contenteditable="true"][data-sync]').forEach(el => { const id = el.getAttribute('data-sync'); if (textData[id] !== undefined) el.innerHTML = textData[id]; });
+    }
+    const condTrack = localStorage.getItem('keibaCondTrack_Kobe_v2'); if(condTrack) document.getElementById('track-cond').value = condTrack;
+    const condPace = localStorage.getItem('keibaCondPace_Kobe_v2'); 
+    if(condPace) {
+        document.getElementById('race-pace').value = condPace;
+        document.getElementById('pace-board-select').value = condPace;
+    }
+    const condBias = localStorage.getItem('keibaCondBias_Kobe_v2'); if(condBias !== null) document.getElementById('track-bias-short').innerText = condBias;
+}
+
+function resetData() {
+    if(confirm('入力したメモ、印、パラメーターなどを初期状態にリセットしますか？')) {
+        ['Data','Radar','Mark','Sort','CondTrack','CondPace','CondBias','RadarLabels','Odds','WinRates','PaceState'].forEach(k => localStorage.removeItem('keiba'+k+'_Kobe_v2'));
+        location.reload(); 
+    }
+}
+
+function applyOdds() {
+    const text = document.getElementById('odds-text-area').value;
+    if(!text.trim()) return alert('オッズ表をペーストしてください。');
+    const lines = text.split('\n'); let updated = 0;
+    HORSE_DATA.forEach(horse => {
+        const cleanName = horse.name.replace(/\s+/g, '');
+        for (let line of lines) {
+            if (line.replace(/\s+/g, '').includes(cleanName)) {
+                const parts = line.trim().split(/[\s\t]+/); let nameIdx = -1;
+                for(let i=0; i<parts.length; i++) { if(parts[i].replace(/\s+/g, '').includes(horse.name)) { nameIdx = i; break; } }
+                if(nameIdx !== -1) {
+                    let foundOdds = null, foundPop = null;
+                    for(let i=nameIdx+1; i<parts.length; i++) { if(!isNaN(parseFloat(parts[i])) && parts[i].includes('.')) { foundOdds = parseFloat(parts[i]); break; } }
+                    if(!isNaN(parseInt(parts[0]))) foundPop = parseInt(parts[0]);
+                    if(foundOdds !== null) { horse.odds = foundOdds; if(foundPop !== null) horse.pop = foundPop; updated++; break; }
+                }
+            }
+        }
+    });
+    if(updated > 0) { alert(updated + '頭のオッズを更新しました！'); document.getElementById('odds-text-area').value = ''; document.querySelector('.accordion-box:nth-of-type(2)').removeAttribute('open'); triggerSave(true); refreshView(); }
+}
+
+function openModal(horseKey) {
+    const horse = HORSE_DATA.find(h => h.key === horseKey);
+    document.getElementById('modal-title').textContent = `${horse.numStr} ${horse.name}`;
+    document.querySelectorAll('.detail-card').forEach(el => el.style.display = 'none');
+    document.getElementById(`detail-${horseKey}`).style.display = 'block';
+    document.getElementById('modal-container').classList.add('active');
+    document.body.style.overflow = 'hidden'; 
+}
+function closeModal() { document.getElementById('modal-container').classList.remove('active'); document.body.style.overflow = ''; }
+
+function refreshView() {
+    renderUI(); 
+    renderPaceBoard(); 
+    renderWinRateGraph();
+    loadTextDataToDOM(); 
+    HORSE_DATA.forEach(h => updateRadar(h.key)); 
+    setupDynamicEvents(); 
+    renderFactorSelects(); 
+    HORSE_DATA.forEach(h => { document.querySelectorAll(`#ph-sum-${h.key}, #ph-det-${h.key}`).forEach(ph => ph.textContent = markState[h.key] ? '' : '印'); });
+}
+
+function setupDynamicEvents() {
+    document.querySelectorAll('[contenteditable="true"][data-sync]').forEach(el => {
+        el.addEventListener('input', function() {
+            const syncId = this.getAttribute('data-sync');
+            document.querySelectorAll(`[data-sync="${syncId}"]`).forEach(t => { if(t !== this) t.innerHTML = this.innerHTML; });
+            clearTimeout(window.saveTimeout); window.saveTimeout = setTimeout(()=>triggerSave(), 800);
+        });
+    });
+    document.querySelectorAll('[contenteditable="true"][data-id]').forEach(el => { if(!el.id) { el.addEventListener('input', function() { clearTimeout(window.saveTimeout); window.saveTimeout = setTimeout(()=>triggerSave(), 800); }); } });
+    
+    document.querySelectorAll('.wr-input').forEach(input => {
+        input.addEventListener('input', function() {
+            const hk = this.getAttribute('data-wr'); 
+            let val = parseInt(this.value);
+            if(isNaN(val) || val < 0) val = 0;
+            updateSingleWinRate(hk, val);
+        });
+    });
+    
+    document.querySelectorAll('.axis-label').forEach(lbl => {
+        lbl.addEventListener('click', e => { e.preventDefault(); const hk = lbl.dataset.h, ax = parseInt(lbl.dataset.ax); appState[hk][ax] = (appState[hk][ax] % 5) + 1; updateRadar(hk); triggerSave(); });
+    });
+    document.querySelectorAll('.sync-mark').forEach(sel => {
+        sel.addEventListener('change', function() {
+            const hk = this.dataset.horse, val = this.value; markState[hk] = val;
+            document.querySelectorAll(`.sync-mark[data-horse="${hk}"]`).forEach(s => s.value = val);
+            document.querySelectorAll(`#ph-sum-${hk}, #ph-det-${hk}`).forEach(ph => ph.textContent = val ? '' : '印'); triggerSave();
+        });
+    });
+}
+
+document.getElementById('sort-select').addEventListener('change', function() { currentSort = this.value; triggerSave(); refreshView(); });
+document.getElementById('track-cond').addEventListener('change', () => triggerSave());
+
+document.getElementById('race-pace').addEventListener('change', function() {
+    document.getElementById('pace-board-select').value = this.value;
+    triggerSave();
+});
+document.getElementById('pace-board-select').addEventListener('change', function() {
+    document.getElementById('race-pace').value = this.value;
+    triggerSave();
+});
+
+document.getElementById('track-bias-short').addEventListener('input', () => { clearTimeout(window.saveTimeout); window.saveTimeout = setTimeout(()=>triggerSave(), 800); });
+document.querySelectorAll('.factor-select').forEach((sel, i) => { sel.addEventListener('change', function() { currentRadarLabels[i] = this.value; triggerSave(); refreshView(); }); });
+
+loadStateOnly(); document.getElementById('sort-select').value = currentSort; refreshView(); 
+</script>
+</body>
+</html>
